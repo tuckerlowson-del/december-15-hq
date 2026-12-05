@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0a0f1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>DECEMBER 15 HQ</title>
+<style>
+:root{--bg:#0a0f1c;--bg2:#111827;--card:rgba(17,24,39,.85);--border:rgba(148,163,184,.12);--text:#e8eef7;--muted:#94a3b8;--accent:#60a5fa;--accent2:#a78bfa;--sw:260px}
+[data-theme=light]{--bg:#eef2ff;--bg2:#fff;--card:rgba(255,255,255,.9);--border:rgba(15,23,42,.08);--text:#0f172a;--muted:#64748b}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
+button,a,.nav button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#bgc{position:fixed;inset:0;z-index:0;pointer-events:none}
+.app{position:relative;z-index:1;min-height:100%}
+.sidebar{width:var(--sw);background:var(--bg2);border-right:1px solid var(--border);position:fixed;top:0;left:0;bottom:0;z-index:200;display:flex;flex-direction:column;transition:transform .25s ease}
+.sb-head{padding:1.1rem 1rem;border-bottom:1px solid var(--border)}
+.sb-head h1{font-size:.95rem;font-weight:800;letter-spacing:.04em;color:var(--accent)}
+.sb-head p{font-size:.7rem;color:var(--muted);margin-top:.2rem}
+.nav{flex:1;overflow-y:auto;padding:.5rem}
+.nav button{display:flex;align-items:center;gap:.6rem;width:100%;padding:.75rem .85rem;border:none;background:transparent;color:var(--text);font-size:.88rem;border-radius:10px;cursor:pointer;text-align:left;margin-bottom:.2rem;min-height:46px;opacity:1}
+.nav button .ic{width:1.4rem;text-align:center}
+.nav button.active{background:rgba(96,165,250,.15);color:var(--accent);font-weight:600}
+.nav button:active{background:rgba(96,165,250,.1)}
+.main{margin-left:var(--sw);min-height:100vh;padding:1rem 1rem 6rem}
+.mbar{display:none;position:fixed;top:0;left:0;right:0;height:52px;background:var(--bg2);border-bottom:1px solid var(--border);z-index:150;align-items:center;padding:0 .75rem;gap:.5rem}
+.ham{background:none;border:none;color:var(--text);font-size:1.4rem;cursor:pointer;padding:.4rem;min-width:44px;min-height:44px}
+.mbar span{font-weight:700;font-size:.9rem;color:var(--accent)}
+.ov{display:none;position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.45);z-index:90;pointer-events:none}
+.ov.show{display:block;pointer-events:auto}
+@media(max-width:860px){
+  .sidebar{transform:translate3d(-100%,0,0)}
+  body.nav-open .sidebar{transform:translate3d(0,0,0)}
+  .main{margin-left:0;padding-top:3.6rem}
+  .mbar{display:flex}
+  .ov.show{left:var(--sw)}
+}
+.page{display:none}
+.page.active{display:block}
+.hero{text-align:center;padding:1.5rem .5rem 1rem}
+.hero h1{font-size:clamp(1.8rem,6vw,2.8rem);font-weight:800;background:linear-gradient(135deg,#93c5fd,#c4b5fd);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero .sub{color:var(--muted);font-size:.85rem;margin-top:.4rem}
+.cd-row{display:flex;justify-content:center;gap:.5rem;flex-wrap:wrap;margin:1.2rem 0}
+.cd-box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:.7rem .85rem;min-width:64px;text-align:center}
+.cd-val{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent)}
+.cd-lbl{font-size:.65rem;color:var(--muted);text-transform:uppercase;margin-top:.15rem}
+.prog{height:6px;background:rgba(148,163,184,.15);border-radius:99px;max-width:320px;margin:.8rem auto 0;overflow:hidden}
+.prog>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;width:0%}
+.prog-txt{text-align:center;font-size:.75rem;color:var(--muted);margin-top:.35rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.7rem;margin:1rem 0}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1rem}
+.card h3{font-size:.95rem;margin-bottom:.5rem;color:var(--accent)}
+.card p,.card li{font-size:.85rem;color:var(--muted);line-height:1.45}
+.card ul{padding-left:1.1rem;margin:.4rem 0}
+.stat{text-align:center}
+.stat b{display:block;font-size:1.4rem;color:var(--accent)}
+.stat span{font-size:.7rem;color:var(--muted)}
+.btn{background:var(--accent);color:#0a0f1c;border:none;padding:.55rem 1rem;border-radius:10px;font-weight:600;cursor:pointer;font-size:.85rem}
+.btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn.danger{background:rgba(239,68,68,.15);color:#f87171}
+input,textarea,select{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:.6rem .75rem;border-radius:10px;font:inherit;margin:.3rem 0}
+textarea{min-height:100px;resize:vertical}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;margin:.5rem 0}
+.fmp{position:fixed;bottom:12px;right:12px;z-index:180;background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:.55rem .75rem;display:flex;align-items:center;gap:.5rem;max-width:min(340px,calc(100vw - 24px));box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.fmp button{border:none;background:var(--accent);color:#0a0f1c;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:.9rem}
+.fmp .meta{flex:1;min-width:0}
+.fmp .meta b{display:block;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fmp .meta span{font-size:.7rem;color:var(--muted)}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(15,23,42,.95);color:#fff;padding:.55rem 1.1rem;border-radius:999px;font-size:.8rem;opacity:0;transition:.3s;z-index:300;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.note-item{padding:.7rem;border:1px solid var(--border);border-radius:10px;margin:.4rem 0;cursor:pointer}
+.note-item:active{background:rgba(96,165,250,.08)}
+h2{font-size:1.25rem;margin-bottom:.4rem}
+.muted{color:var(--muted);font-size:.85rem}
+.verse{font-style:italic;line-height:1.5;border-left:3px solid var(--accent2);padding-left:.8rem;margin:.8rem 0}
+</style>
+</head>
+<body>
+<canvas id="bgc"></canvas>
+<div class="ov" id="ov"></div>
+<div class="app">
+<aside class="sidebar" id="sb">
+  <div class="sb-head"><h1>DECEMBER 15 HQ</h1><p>My Story · My Faith · My Family · My Future</p></div>
+  <nav class="nav" id="nav">
+    <button type="button" class="active" data-p="home" onclick="go('home')"><span class="ic">🏠</span> Home</button>
+    <button type="button" data-p="countdown" onclick="go('countdown')"><span class="ic">⏳</span> Countdown</button>
+    <button type="button" data-p="story" onclick="go('story')"><span class="ic">📖</span> My Story</button>
+    <button type="button" data-p="family" onclick="go('family')"><span class="ic">👨‍👩‍👧‍👦</span> My Family</button>
+    <button type="button" data-p="dec15" onclick="go('dec15')"><span class="ic">📅</span> December 15</button>
+    <button type="button" data-p="prayer" onclick="go('prayer')"><span class="ic">🙏</span> Prayer Room</button>
+    <button type="button" data-p="bible" onclick="go('bible')"><span class="ic">✝️</span> Bible · Isaiah 6</button>
+    <button type="button" data-p="notes" onclick="go('notes')"><span class="ic">📝</span> Notes</button>
+    <button type="button" data-p="journal" onclick="go('journal')"><span class="ic">📔</span> Journal</button>
+    <button type="button" data-p="sleepover" onclick="go('sleepover')"><span class="ic">🏡</span> Sleepover Plan</button>
+    <button type="button" data-p="gaming" onclick="go('gaming')"><span class="ic">🎮</span> Gaming Future</button>
+    <button type="button" data-p="goals" onclick="go('goals')"><span class="ic">✨</span> Goals</button>
+    <button type="button" data-p="motivation" onclick="go('motivation')"><span class="ic">💪</span> Motivation</button>
+    <button type="button" data-p="settings" onclick="go('settings')"><span class="ic">⚙️</span> Settings</button>
+  </nav>
+</aside>
+<div class="mbar"><button type="button" class="ham" id="ham" aria-label="Menu">☰</button><span>DECEMBER 15 HQ</span></div>
+<main class="main">
+  <div class="page active" id="p-home">
+    <div class="hero">
+      <h1>DECEMBER 15</h1>
+      <div class="sub">The countdown to a new chapter · One date. One hope. One new chapter.</div>
+      <div class="cd-row" id="cd-home"></div>
+      <div class="prog"><i id="prog-home"></i></div>
+      <div class="prog-txt" id="prog-txt-home">—</div>
+    </div>
+    <div class="grid">
+      <div class="card stat"><b id="s-days">—</b><span>Days left</span></div>
+      <div class="card stat"><b id="s-pct">—</b><span>Progress</span></div>
+      <div class="card stat"><b id="s-notes">0</b><span>Notes</span></div>
+      <div class="card stat"><b id="s-goals">0</b><span>Goals done</span></div>
+    </div>
+    <div class="card" style="margin-top:.5rem">
+      <h3>✝ Featured verse</h3>
+      <p class="verse">"Also I heard the voice of the Lord, saying, Whom shall I send, and who will go for us? Then said I, Here am I; send me." — Isaiah 6:8 (KJV)</p>
+    </div>
+  </div>
+  <div class="page" id="p-countdown">
+    <h2>Live Countdown</h2>
+    <p class="muted">15 December 2026 · Africa/Johannesburg · Dad finishes work · Hope for a family discussion</p>
+    <div class="cd-row" id="cd-main" style="margin-top:1.2rem"></div>
+    <div class="prog"><i id="prog-main"></i></div>
+    <div class="prog-txt" id="prog-txt-main">—</div>
+    <div class="grid" style="margin-top:1rem">
+      <div class="card stat"><b id="d-days">—</b><span>Days</span></div>
+      <div class="card stat"><b id="d-hours">—</b><span>Hours total</span></div>
+      <div class="card stat"><b id="d-mins">—</b><span>Minutes total</span></div>
+      <div class="card stat"><b id="d-secs">—</b><span>Seconds total</span></div>
+    </div>
+  </div>
+  <div class="page" id="p-story">
+    <h2>My Story</h2>
+    <p class="muted">Everything that makes up my journey — the good, the difficult, and the things I hope will change.</p>
+    <div class="card" style="margin-top:1rem">
+      <h3>Chapter 1 — My Home Life</h3>
+      <p>There are times at home when I feel controlled, misunderstood, blamed and unfairly treated. Experiences I have found difficult include being blamed for things I did not do, being shouted at, hurtful comments about my appearance, privacy being interrupted, feeling forced into tasks, and not always having a say in decisions that affect me.</p>
+      <p style="margin-top:.6rem"><strong>About the herbal drinks:</strong> I have felt pressured to drink herbal mixtures without being told exactly what they contain or why. This makes me uncomfortable. I want my questions and safety to be taken seriously.</p>
+    </div>
+    <div class="card" style="margin-top:.7rem">
+      <h3>Chapter 2 — What I Hope For</h3>
+      <p>I hope for more understanding, privacy, honest conversations, and space to grow. December 15 represents a chance for a new chapter — not because everything is solved, but because I keep hoping.</p>
+    </div>
+  </div>
+  <div class="page" id="p-family">
+    <h2>My Family</h2>
+    <p class="muted">People who matter in this story. No invented biographies — just the names that belong here.</p>
+    <div class="grid" style="margin-top:1rem">
+      <div class="card"><h3>Mom</h3><p>Home · parent</p></div>
+      <div class="card"><h3>Dad</h3><p>Finishes work 15 Dec 2026</p></div>
+      <div class="card"><h3>Aunt</h3><p>Sleepover side of the family</p></div>
+      <div class="card"><h3>Uncle</h3><p>Sleepover side of the family</p></div>
+      <div class="card"><h3>Tshedza</h3><p>Cousin</p></div>
+      <div class="card"><h3>Junior</h3><p>Cousin</p></div>
+    </div>
+  </div>
+  <div class="page" id="p-dec15">
+    <h2>December 15 Timeline</h2>
+    <div class="card" style="margin-top:1rem">
+      <h3>Why this date matters</h3>
+      <p>Dad is expected to finish work. After that I hope my parents will have time to discuss a December sleepover with my aunt, uncle, Tshedza and Junior.</p>
+      <p style="margin-top:.6rem"><strong>Status:</strong> <span style="color:#fbbf24">AWAITING PARENTS' DECISION</span> — not confirmed. This app holds the hope honestly.</p>
+    </div>
+  </div>
+  <div class="page" id="p-prayer">
+    <h2>Prayer Room</h2>
+    <div class="card" style="margin-top:1rem">
+      <h3>Personal prayer</h3>
+      <p>Lord, please give me strength, wisdom and peace. Help my family understand each other. Watch over the conversations around December 15. Protect my heart and guide my steps. Amen.</p>
+    </div>
+    <div class="card" style="margin-top:.7rem">
+      <h3>Prayer notes</h3>
+      <textarea id="prayer-notes" placeholder="Write prayers here..."></textarea>
+      <div class="row"><button type="button" class="btn" id="save-prayer">Save prayer notes</button></div>
+    </div>
+  </div>
+  <div class="page" id="p-bible">
+    <h2>Bible · Isaiah 6</h2>
+    <div class="card" style="margin-top:1rem">
+      <h3>Isaiah 6:8 (KJV)</h3>
+      <p class="verse">Also I heard the voice of the Lord, saying, Whom shall I send, and who will go for us? Then said I, Here am I; send me.</p>
+      <p class="muted">Centerpiece verse for this headquarters.</p>
+    </div>
+  </div>
+  <div class="page" id="p-notes">
+    <h2>Private Notes</h2>
+    <p class="muted">Stored on this device (localStorage). Export backups from Settings.</p>
+    <div class="row"><input id="note-title" placeholder="Title"><button type="button" class="btn" id="note-add">Add</button></div>
+    <textarea id="note-body" placeholder="Write a note..."></textarea>
+    <div id="note-list"></div>
+  </div>
+  <div class="page" id="p-journal">
+    <h2>Journal</h2>
+    <p class="muted">Mood + daily thoughts</p>
+    <div class="row">
+      <select id="j-mood"><option>😊 Good</option><option>😐 Okay</option><option>😔 Low</option><option>😤 Frustrated</option><option>🙏 Hopeful</option></select>
+      <button type="button" class="btn" id="j-save">Save entry</button>
+    </div>
+    <textarea id="j-body" placeholder="How are you today?"></textarea>
+    <div id="j-list"></div>
+  </div>
+  <div class="page" id="p-sleepover">
+    <h2>Sleepover Planner</h2>
+    <div class="card" style="margin-top:1rem">
+      <h3>Status: AWAITING PARENTS' DECISION</h3>
+      <p>Not confirmed. Planning notes only.</p>
+      <textarea id="sleep-notes" placeholder="Packing list, activities, transport ideas..."></textarea>
+      <div class="row"><button type="button" class="btn" id="save-sleep">Save plan notes</button></div>
+    </div>
+  </div>
+  <div class="page" id="p-gaming">
+    <h2>Gaming Future</h2>
+    <div class="card" style="margin-top:1rem">
+      <p>Dreams and plans for gaming / YouTube. Editable notes:</p>
+      <textarea id="game-notes" placeholder="Games, content ideas, goals..."></textarea>
+      <div class="row"><button type="button" class="btn" id="save-game">Save</button></div>
+    </div>
+  </div>
+  <div class="page" id="p-goals">
+    <h2>Goals</h2>
+    <div class="row"><input id="goal-in" placeholder="New goal"><button type="button" class="btn" id="goal-add">Add</button></div>
+    <div id="goal-list"></div>
+  </div>
+  <div class="page" id="p-motivation">
+    <h2>Motivation</h2>
+    <div class="card" style="margin-top:1rem"><p id="mot-text" style="font-size:1.1rem">Trust the process.</p>
+    <div class="row" style="margin-top:.8rem"><button type="button" class="btn ghost" id="mot-next">Another one</button></div></div>
+  </div>
+  <div class="page" id="p-settings">
+    <h2>Settings</h2>
+    <div class="card" style="margin-top:1rem">
+      <h3>Theme</h3>
+      <div class="row"><button type="button" class="btn ghost" id="theme-toggle">Toggle light / dark</button></div>
+    </div>
+    <div class="card" style="margin-top:.7rem">
+      <h3>App updates</h3>
+      <p class="muted" id="update-status">Checking…</p>
+      <div class="row"><button type="button" class="btn" id="check-update">Check for updates</button></div>
+    </div>
+    <div class="card" style="margin-top:.7rem">
+      <h3>Data</h3>
+      <div class="row">
+        <button type="button" class="btn ghost" id="export-data">Export backup</button>
+        <button type="button" class="btn danger" id="reset-data">Reset local data</button>
+      </div>
+      <p class="muted" style="margin-top:.5rem">localStorage is not encrypted. Export regularly.</p>
+    </div>
+  </div>
+</main>
+</div>
+<div class="fmp" id="fmp">
+  <div class="meta"><b>No track</b><span>Add music in a future update</span></div>
+  <button type="button" title="Play">▶</button>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+  var TARGET = new Date('2026-12-15T00:00:00+02:00');
+  var START = new Date('2025-01-01T00:00:00+02:00');
+  var KEY = 'dec15hq_v1';
+  var S = {notes:[],journal:[],goals:[],prayer:'',sleep:'',game:'',theme:''};
+  try{ var r=localStorage.getItem(KEY); if(r) Object.assign(S, JSON.parse(r)); }catch(e){}
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+  function $(id){ return document.getElementById(id); }
+  function toast(m){ var t=$('toast'); t.textContent=m; t.classList.add('show'); setTimeout(function(){t.classList.remove('show')},2000); }
+  window.go = function(p){
+    if(!p) p='home';
+    var pages=document.querySelectorAll('.page');
+    for(var i=0;i<pages.length;i++){ pages[i].classList.remove('active'); pages[i].style.display='none'; }
+    var target=$('p-'+p)||$('p-home');
+    target.classList.add('active'); target.style.display='block';
+    var btns=document.querySelectorAll('#nav button');
+    for(var j=0;j<btns.length;j++) btns[j].classList.remove('active');
+    var ab=document.querySelector('#nav button[data-p="'+p+'"]');
+    if(ab) ab.classList.add('active');
+    document.body.classList.remove('nav-open');
+    var sb=$('sb'); if(sb) sb.classList.remove('open');
+    var ov=$('ov'); if(ov) ov.classList.remove('show');
+    try{ window.scrollTo(0,0); }catch(e){}
+    if(p==='notes') renderNotes();
+    if(p==='journal') renderJournal();
+    if(p==='goals') renderGoals();
+    if(p==='settings') checkUpdate(true);
+  };
+  document.addEventListener('DOMContentLoaded', function(){
+    var nav=$('nav');
+    if(nav){
+      nav.addEventListener('pointerup', function(e){
+        var btn=e.target.closest('button[data-p]');
+        if(!btn||!nav.contains(btn)) return;
+        e.preventDefault();
+        go(btn.getAttribute('data-p'));
+      });
+    }
+  });
+  function setMenu(open){
+    if(open){ document.body.classList.add('nav-open'); $('sb').classList.add('open'); $('ov').classList.add('show'); }
+    else { document.body.classList.remove('nav-open'); $('sb').classList.remove('open'); $('ov').classList.remove('show'); }
+  }
+  $('ham').onclick=function(e){ e.preventDefault(); setMenu(!document.body.classList.contains('nav-open')); };
+  $('ov').onclick=function(){ setMenu(false); };
+  function pad(n){ return (n<10?'0':'')+n; }
+  function renderCD(el, d,h,m,s){
+    if(!el) return;
+    el.innerHTML =
+      '<div class="cd-box"><div class="cd-val">'+pad(d)+'</div><div class="cd-lbl">Days</div></div>'+
+      '<div class="cd-box"><div class="cd-val">'+pad(h)+'</div><div class="cd-lbl">Hours</div></div>'+
+      '<div class="cd-box"><div class="cd-val">'+pad(m)+'</div><div class="cd-lbl">Minutes</div></div>'+
+      '<div class="cd-box"><div class="cd-val">'+pad(s)+'</div><div class="cd-lbl">Seconds</div></div>';
+  }
+  function tick(){
+    var now=new Date();
+    var diff=TARGET-now;
+    if(diff<0) diff=0;
+    var sec=Math.floor(diff/1000);
+    var d=Math.floor(sec/86400);
+    var h=Math.floor((sec%86400)/3600);
+    var m=Math.floor((sec%3600)/60);
+    var s=sec%60;
+    renderCD($('cd-home'),d,h,m,s);
+    renderCD($('cd-main'),d,h,m,s);
+    var total=TARGET-START, done=now-START;
+    var pct=Math.max(0,Math.min(100,(done/total)*100));
+    $('prog-home').style.width=pct.toFixed(1)+'%';
+    $('prog-main').style.width=pct.toFixed(1)+'%';
+    var pt=pct.toFixed(1)+'% complete · '+d+' days left';
+    $('prog-txt-home').textContent=pt;
+    $('prog-txt-main').textContent=pt;
+    $('s-days').textContent=d;
+    $('s-pct').textContent=pct.toFixed(1)+'%';
+    $('d-days').textContent=d;
+    $('d-hours').textContent=Math.floor(sec/3600).toLocaleString();
+    $('d-mins').textContent=Math.floor(sec/60).toLocaleString();
+    $('d-secs').textContent=sec.toLocaleString();
+    $('s-notes').textContent=(S.notes||[]).length;
+    var gd=(S.goals||[]).filter(function(g){return g.done}).length;
+    $('s-goals').textContent=gd+'/'+(S.goals||[]).length;
+  }
+  setInterval(tick,1000); tick();
+  function renderNotes(){
+    var list=$('note-list'); list.innerHTML='';
+    (S.notes||[]).slice().reverse().forEach(function(n,i){
+      var div=document.createElement('div'); div.className='note-item';
+      div.innerHTML='<b>'+esc(n.title||'Untitled')+'</b><p class="muted">'+(esc((n.body||'').slice(0,120)))+'</p>';
+      div.onclick=function(){ if(confirm('Delete this note?')){ S.notes=S.notes.filter(function(x){return x.id!==n.id}); save(); renderNotes(); toast('Deleted'); } };
+      list.appendChild(div);
+    });
+  }
+  $('note-add').onclick=function(){
+    var t=$('note-title').value.trim(), b=$('note-body').value.trim();
+    if(!t&&!b) return;
+    S.notes.push({id:Date.now(),title:t||'Untitled',body:b});
+    save(); $('note-title').value=''; $('note-body').value=''; renderNotes(); toast('Note saved');
+  };
+  function renderJournal(){
+    var list=$('j-list'); list.innerHTML='';
+    (S.journal||[]).slice().reverse().forEach(function(e){
+      var div=document.createElement('div'); div.className='note-item';
+      div.innerHTML='<b>'+esc(e.mood)+'</b> <span class="muted">'+new Date(e.at).toLocaleString()+'</span><p>'+esc(e.body||'')+'</p>';
+      list.appendChild(div);
+    });
+  }
+  $('j-save').onclick=function(){
+    S.journal.push({id:Date.now(),at:Date.now(),mood:$('j-mood').value,body:$('j-body').value});
+    save(); $('j-body').value=''; renderJournal(); toast('Journal saved');
+  };
+  function renderGoals(){
+    var list=$('goal-list'); list.innerHTML='';
+    (S.goals||[]).forEach(function(g){
+      var div=document.createElement('div'); div.className='note-item';
+      div.innerHTML=(g.done?'✅ ':'⬜ ')+esc(g.text);
+      div.onclick=function(){ g.done=!g.done; save(); renderGoals(); tick(); };
+      list.appendChild(div);
+    });
+  }
+  $('goal-add').onclick=function(){
+    var t=$('goal-in').value.trim(); if(!t) return;
+    S.goals.push({id:Date.now(),text:t,done:false}); save(); $('goal-in').value=''; renderGoals(); toast('Goal added');
+  };
+  $('prayer-notes').value=S.prayer||'';
+  $('save-prayer').onclick=function(){ S.prayer=$('prayer-notes').value; save(); toast('Prayer notes saved'); };
+  $('sleep-notes').value=S.sleep||'';
+  $('save-sleep').onclick=function(){ S.sleep=$('sleep-notes').value; save(); toast('Sleepover notes saved'); };
+  $('game-notes').value=S.game||'';
+  $('save-game').onclick=function(){ S.game=$('game-notes').value; save(); toast('Gaming notes saved'); };
+  var mots=['Trust the process.','One day at a time.','Your story is still being written.','Hope is not weakness.','Here am I; send me.','Small steps still move you forward.','You are allowed to want peace.'];
+  var mi=0;
+  $('mot-next').onclick=function(){ mi=(mi+1)%mots.length; $('mot-text').textContent=mots[mi]; };
+  $('theme-toggle').onclick=function(){
+    var cur=document.documentElement.getAttribute('data-theme');
+    var next=cur==='light'?'':'light';
+    document.documentElement.setAttribute('data-theme', next);
+    S.theme=next; save();
+  };
+  if(S.theme==='light') document.documentElement.setAttribute('data-theme','light');
+  $('export-data').onclick=function(){
+    var blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='dec15hq-backup.json'; a.click();
+  };
+  $('reset-data').onclick=function(){
+    if(confirm('Erase all local notes, journal and goals?')){ S={notes:[],journal:[],goals:[],prayer:'',sleep:'',game:'',theme:S.theme}; save(); location.reload(); }
+  };
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c];}); }
+  var LOCAL_VERSION = 1;
+  window.APP_VERSION = LOCAL_VERSION;
+  function checkUpdate(silent){
+    var el=$('update-status');
+    if(el) el.textContent='Checking for updates…';
+    fetch('https://raw.githubusercontent.com/tuckerlowson-del/december-15-hq/main/version.json?t='+Date.now())
+      .then(function(r){ if(!r.ok) throw new Error('no version'); return r.json(); })
+      .then(function(v){
+        if(v.versionCode > LOCAL_VERSION){
+          if(el) el.textContent='Update available: v'+v.versionName+' (you have shell v'+LOCAL_VERSION+'). Open download:';
+          if(!silent && v.apkUrl){
+            if(confirm('New version '+v.versionName+' is available. Download APK now?')) window.open(v.apkUrl,'_blank');
+          } else if(v.apkUrl && el){
+            el.innerHTML='Update available: <a href="'+v.apkUrl+'" style="color:var(--accent)">Download v'+v.versionName+'</a>';
+          }
+        } else {
+          if(el) el.textContent='You are on the latest app shell (v'+LOCAL_VERSION+'). Web content updates automatically when online.';
+        }
+      })
+      .catch(function(){
+        if(el) el.textContent='Could not reach update server. Web content still works offline from the installed app.';
+      });
+  }
+  $('check-update').onclick=function(){ checkUpdate(false); };
+  try{
+    var c=$('bgc'), ctx=c.getContext('2d'), st=[], W, H;
+    function rs(){ W=c.width=innerWidth; H=c.height=innerHeight; st=[]; for(var i=0;i<80;i++) st.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.2,a:Math.random()}); }
+    function dr(){ ctx.clearRect(0,0,W,H); st.forEach(function(s){ ctx.globalAlpha=0.3+s.a*0.5; ctx.fillStyle='#94a3b8'; ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,6.3); ctx.fill(); s.y+=0.05; if(s.y>H)s.y=0; }); requestAnimationFrame(dr); }
+    rs(); dr(); addEventListener('resize',rs);
+  }catch(e){}
+  go('home');
+  setTimeout(function(){ checkUpdate(true); }, 2000);
+})();
+</script>
+</body>
+</html>

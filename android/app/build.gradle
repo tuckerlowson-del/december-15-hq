@@ -2,6 +2,8 @@ plugins {
     id 'com.android.application'
 }
 
+def signingStorePath = System.getenv("SIGNING_KEYSTORE_PATH")
+
 android {
     namespace 'com.dec15.hq'
     compileSdk 34
@@ -18,8 +20,22 @@ android {
         buildConfigField "String", "VERSION_JSON", "\"https://raw.githubusercontent.com/tuckerlowson-del/december-15-hq/main/version.json\""
     }
 
+    signingConfigs {
+        release {
+            if (signingStorePath != null && !signingStorePath.isEmpty()) {
+                storeFile file(signingStorePath)
+                storePassword System.getenv("SIGNING_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("SIGNING_KEY_ALIAS")
+                keyPassword System.getenv("SIGNING_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (signingStorePath != null && !signingStorePath.isEmpty()) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

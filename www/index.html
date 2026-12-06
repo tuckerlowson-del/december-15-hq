@@ -76,9 +76,26 @@ textarea{min-height:100px;resize:vertical}
 h2{font-size:1.25rem;margin-bottom:.4rem}
 .muted{color:var(--muted);font-size:.85rem}
 .verse{font-style:italic;line-height:1.5;border-left:3px solid var(--accent2);padding-left:.8rem;margin:.8rem 0}
+
+.auth-gate{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:1.2rem;background:radial-gradient(ellipse at top,#172b4d,#080d18 70%);color:#e8eef7}
+.auth-panel{width:min(100%,390px);padding:1.5rem;background:rgba(17,24,39,.96);border:1px solid rgba(96,165,250,.28);border-radius:18px;box-shadow:0 20px 70px rgba(0,0,0,.5)}
+.auth-brand{text-align:center;margin-bottom:1.3rem}.auth-brand img{width:68px;height:68px;object-fit:contain}.auth-brand h1{font-size:1.15rem;letter-spacing:.08em;color:#93c5fd;margin-top:.4rem}.auth-brand p{font-size:.75rem;color:#94a3b8;margin-top:.35rem}
+.auth-panel label{display:block;font-size:.78rem;color:#cbd5e1;margin:.8rem 0 .2rem}.auth-panel input{background:#080d18;border:1px solid #334155;color:#f8fafc;margin:.2rem 0;padding:.8rem}
+.auth-panel .btn{width:100%;margin-top:1rem;padding:.8rem}.auth-error{min-height:1.1rem;color:#fca5a5;font-size:.78rem;margin-top:.6rem}.auth-hint{font-size:.7rem;color:#94a3b8;line-height:1.45;margin-top:.8rem}
 </style>
 </head>
 <body>
+<div class="auth-gate" id="auth-gate">
+  <form class="auth-panel" id="auth-form">
+    <div class="auth-brand"><img src="assets/december-15-hq-logo.svg" alt=""><h1>DECEMBER 15 HQ</h1><p id="auth-subtitle">SECURE HEADQUARTERS ACCESS</p></div>
+    <label for="auth-badge">Badge number</label><input id="auth-badge" autocomplete="username" inputmode="numeric" placeholder="Enter badge number" required>
+    <label for="auth-password">Password</label><input id="auth-password" type="password" autocomplete="current-password" placeholder="Enter password" required>
+    <div id="auth-confirm-wrap" hidden><label for="auth-confirm">Confirm password</label><input id="auth-confirm" type="password" autocomplete="new-password" placeholder="Re-enter password"></div>
+    <button class="btn" id="auth-submit" type="submit">LOGIN</button>
+    <div class="auth-error" id="auth-error" role="alert"></div>
+    <p class="auth-hint" id="auth-hint">Your badge and password are saved on this device. This is a local app lock, not server-side account security.</p>
+  </form>
+</div>
 <canvas id="bgc"></canvas>
 <div class="ov" id="ov"></div>
 <div class="app">
@@ -244,6 +261,11 @@ h2{font-size:1.25rem;margin-bottom:.4rem}
       <div class="row"><button type="button" class="btn" id="check-update">Check for updates</button></div>
     </div>
     <div class="card" style="margin-top:.7rem">
+      <h3>Security</h3>
+      <p class="muted">Lock this app when you are finished.</p>
+      <div class="row"><button type="button" class="btn ghost" id="auth-lock">Lock app / Log out</button></div>
+    </div>
+    <div class="card" style="margin-top:.7rem">
       <h3>Data</h3>
       <div class="row">
         <button type="button" class="btn ghost" id="export-data">Export backup</button>
@@ -260,6 +282,56 @@ h2{font-size:1.25rem;margin-bottom:.4rem}
 </div>
 <div class="toast" id="toast"></div>
 <script>
+(function(){
+  var AUTH_KEY='dec15hq_auth_v1';
+  var authGate=document.getElementById('auth-gate');
+  var authForm=document.getElementById('auth-form');
+  var authBadge=document.getElementById('auth-badge');
+  var authPassword=document.getElementById('auth-password');
+  var authConfirm=document.getElementById('auth-confirm');
+  var authConfirmWrap=document.getElementById('auth-confirm-wrap');
+  var authSubtitle=document.getElementById('auth-subtitle');
+  var authSubmit=document.getElementById('auth-submit');
+  var authError=document.getElementById('auth-error');
+  var authHint=document.getElementById('auth-hint');
+  var authRecord=null, authUnlocked=false;
+  try{authRecord=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');}catch(e){}
+  function showAuth(){
+    authUnlocked=false;authGate.style.display='flex';
+    authConfirmWrap.hidden=!!authRecord;
+    authSubtitle.textContent=authRecord?'BADGE AUTHENTICATION REQUIRED':'FIRST-TIME ACCESS SETUP';
+    authSubmit.textContent=authRecord?'LOGIN':'CREATE BADGE LOGIN';
+    authHint.textContent=authRecord?'Enter your saved badge number and password.':'Create a badge number and password for this device. Keep them private.';
+    authError.textContent='';authPassword.value='';authConfirm.value='';
+    authBadge.value=authRecord?(authRecord.badge||''):'';
+    authPassword.autocomplete=authRecord?'current-password':'new-password';
+  }
+  async function digest(value){
+    if(!window.crypto||!crypto.subtle) throw new Error('Secure password storage is unavailable in this app environment.');
+    var bytes=new TextEncoder().encode(value);
+    var hash=await crypto.subtle.digest('SHA-256',bytes);
+    return Array.from(new Uint8Array(hash)).map(function(b){return b.toString(16).padStart(2,'0')}).join('');
+  }
+  authForm.addEventListener('submit',async function(e){
+    e.preventDefault();authError.textContent='';
+    var badge=authBadge.value.trim(),password=authPassword.value;
+    if(!badge||!password){authError.textContent='Enter both your badge number and password.';return;}
+    if(!authRecord){
+      if(password.length<6){authError.textContent='Use a password with at least 6 characters.';return;}
+      if(password!==authConfirm.value){authError.textContent='The passwords do not match.';return;}
+      try{authRecord={badge:badge,passwordHash:await digest(password)};localStorage.setItem(AUTH_KEY,JSON.stringify(authRecord));}
+      catch(err){authError.textContent=err.message||'Could not save login.';return;}
+    }else{
+      try{
+        var hash=await digest(password);
+        if(badge!==authRecord.badge||hash!==authRecord.passwordHash){authError.textContent='Incorrect badge number or password.';return;}
+      }catch(err){authError.textContent=err.message||'Login could not be checked.';return;}
+    }
+    authUnlocked=true;authGate.style.display='none';authPassword.value='';authConfirm.value='';
+  });
+  window.lockDecemberHQ=function(){showAuth();};
+  showAuth();
+})();
 (function(){
   var TARGET = new Date('2026-12-15T00:00:00+02:00');
   var START = new Date('2025-01-01T00:00:00+02:00');

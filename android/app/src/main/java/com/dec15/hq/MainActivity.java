@@ -7,7 +7,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -26,6 +25,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity {
+
+    private static final String LOCAL_URL = "file:///android_asset/www/index.html";
 
     private WebView webView;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -47,31 +48,36 @@ public class MainActivity extends AppCompatActivity {
         s.setUseWideViewPort(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(true);
+        s.setAllowContentAccess(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
-            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame()) {
-                    view.loadUrl("file:///android_asset/www/index.html");
-                }
-            }
-
-            @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String u = uri.toString();
-                if (u.startsWith("http") && !u.contains("github.io") && !u.contains("githubusercontent.com")
-                        && !u.contains("raw.githubusercontent.com")) {
-                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                if (u.startsWith("file://") || u.startsWith("javascript:")) {
+                    return false;
+                }
+                if (u.startsWith("http") && (u.contains("github.io")
+                        || u.contains("githubusercontent.com")
+                        || u.contains("raw.githubusercontent.com"))) {
+                    return false;
+                }
+                if (u.startsWith("http")) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                    } catch (Exception ignored) {
+                    }
                     return true;
                 }
                 return false;
             }
         });
 
-        webView.loadUrl(BuildConfig.REMOTE_URL);
-        main.postDelayed(this::checkForApkUpdate, 2500);
+        // Real Android app: open bundled HQ immediately (works offline).
+        webView.loadUrl(LOCAL_URL);
+        main.postDelayed(this::checkForApkUpdate, 3000);
     }
 
     private void checkForApkUpdate() {
@@ -105,7 +111,7 @@ public class MainActivity extends AppCompatActivity {
         updatePrompted = true;
         new AlertDialog.Builder(this)
                 .setTitle("Update available")
-                .setMessage("DECEMBER 15 HQ v" + versionName + " is ready.\n\nDownload and install the new APK? (Allow installs from this source if asked.)")
+                .setMessage("December 15 HQ v" + versionName + " is ready.\n\nDownload and install the new APK?")
                 .setPositiveButton("Download", (d, w) -> {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl)));

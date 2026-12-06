@@ -1,4 +1,4 @@
-name: Build APK
+name: Build Wonder Dream APK
 
 on:
   push:
@@ -11,12 +11,12 @@ jobs:
     env:
       ANDROID_HOME: ${{ github.workspace }}/android-sdk
       ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
-      DIAGNOSTIC_LOG: ${{ runner.temp }}/december-15-hq-build.log
+      DIAGNOSTIC_LOG: ${{ runner.temp }}/wonder-dream-build.log
     steps:
       - name: Initialize diagnostic log
         run: |
           mkdir -p "$(dirname "$DIAGNOSTIC_LOG")"
-          echo "December 15 HQ build diagnostics" > "$DIAGNOSTIC_LOG"
+          echo "Wonder Dream build diagnostics" > "$DIAGNOSTIC_LOG"
           echo "Run: $GITHUB_RUN_ID / Attempt: $GITHUB_RUN_ATTEMPT" >> "$DIAGNOSTIC_LOG"
           echo "Commit: $GITHUB_SHA" >> "$DIAGNOSTIC_LOG"
 
@@ -50,24 +50,7 @@ jobs:
             "platforms;android-34" \
             "build-tools;34.0.0"
 
-      - name: Decode and validate private release keystore
-        env:
-          KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-        run: |
-          exec > >(tee -a "$DIAGNOSTIC_LOG") 2>&1
-          set -euo pipefail
-          if [ -z "$KEYSTORE_B64" ]; then echo "ERROR: SIGNING_KEYSTORE_BASE64 is missing"; exit 1; fi
-          if [ -z "$KEYSTORE_PASSWORD" ]; then echo "ERROR: SIGNING_KEYSTORE_PASSWORD is missing"; exit 1; fi
-          if [ -z "$KEY_ALIAS" ]; then echo "ERROR: SIGNING_KEY_ALIAS is missing"; exit 1; fi
-          mkdir -p "$RUNNER_TEMP/signing"
-          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/signing/release.jks"
-          test -s "$RUNNER_TEMP/signing/release.jks"
-          keytool -list -keystore "$RUNNER_TEMP/signing/release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
-          echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/signing/release.jks" >> "$GITHUB_ENV"
-
-      - name: Copy web into Android assets
+      - name: Copy website into Android assets
         run: |
           exec > >(tee -a "$DIAGNOSTIC_LOG") 2>&1
           mkdir -p android/app/src/main/assets/www
@@ -79,38 +62,34 @@ jobs:
           exec > >(tee -a "$DIAGNOSTIC_LOG") 2>&1
           echo "sdk.dir=$ANDROID_HOME" > local.properties
 
-      - name: Build privately signed release APK
+      - name: Build automatically signed APK (no private secrets)
         working-directory: android
-        env:
-          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           exec > >(tee -a "$DIAGNOSTIC_LOG") 2>&1
           set -euo pipefail
           gradle wrapper --gradle-version 8.7
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Verify private release APK signature
+      - name: Verify APK
         run: |
           exec > >(tee -a "$DIAGNOSTIC_LOG") 2>&1
           set -euo pipefail
-          APK="android/app/build/outputs/apk/release/app-release.apk"
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -f "$APK"
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
 
-      - name: Upload private release APK
+      - name: Upload Wonder Dream APK
         uses: actions/upload-artifact@v4
         with:
-          name: december-15-hq-private-release
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: wonder-dream-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
       - name: Upload automatic diagnostic log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: december-15-hq-diagnostics
-          path: ${{ runner.temp }}/december-15-hq-build.log
+          name: wonder-dream-diagnostics
+          path: ${{ runner.temp }}/wonder-dream-build.log
           if-no-files-found: warn

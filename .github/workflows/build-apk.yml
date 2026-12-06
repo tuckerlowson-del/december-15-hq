@@ -11,7 +11,15 @@ jobs:
     env:
       ANDROID_HOME: ${{ github.workspace }}/android-sdk
       ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
+      DIAGNOSTIC_LOG: ${{ runner.temp }}/december-15-hq-build.log
     steps:
+      - name: Initialize diagnostic log
+        run: |
+          mkdir -p "$(dirname "$DIAGNOSTIC_LOG")"
+          echo "December 15 HQ build diagnostics" > "$DIAGNOSTIC_LOG"
+          echo "Run: $GITHUB_RUN_ID / Attempt: $GITHUB_RUN_ATTEMPT" >> "$DIAGNOSTIC_LOG"
+          echo "Commit: $GITHUB_SHA" >> "$DIAGNOSTIC_LOG"
+
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -23,6 +31,7 @@ jobs:
 
       - name: Install Android command-line tools
         run: |
+          exec > >(tee -a "$DIAGNOSTIC_LOG") 2>&1
           mkdir -p "$ANDROID_HOME/cmdline-tools"
           cd /tmp
           curl -fsSL -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
@@ -34,6 +43,7 @@ jobs:
 
       - name: Install SDK packages
         run: |
+          exec > >(tee -a "$DIAGNOSTIC_LOG") 2>&1
           yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
           sdkmanager --sdk_root="$ANDROID_HOME" \
             "platform-tools" \
@@ -46,10 +56,11 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
         run: |
+          exec > >(tee -a "$DIAGNOSTIC_LOG") 2>&1
           set -euo pipefail
-          test -n "$KEYSTORE_B64" || { echo "Missing SIGNING_KEYSTORE_BASE64 repository secret"; exit 1; }
-          test -n "$KEYSTORE_PASSWORD" || { echo "Missing SIGNING_KEYSTORE_PASSWORD repository secret"; exit 1; }
-          test -n "$KEY_ALIAS" || { echo "Missing SIGNING_KEY_ALIAS repository secret"; exit 1; }
+          if [ -z "$KEYSTORE_B64" ]; then echo "ERROR: SIGNING_KEYSTORE_BASE64 is missing"; exit 1; fi
+          if [ -z "$KEYSTORE_PASSWORD" ]; then echo "ERROR: SIGNING_KEYSTORE_PASSWORD is missing"; exit 1; fi
+          if [ -z "$KEY_ALIAS" ]; then echo "ERROR: SIGNING_KEY_ALIAS is missing"; exit 1; fi
           mkdir -p "$RUNNER_TEMP/signing"
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/signing/release.jks"
           test -s "$RUNNER_TEMP/signing/release.jks"
@@ -58,12 +69,15 @@ jobs:
 
       - name: Copy web into Android assets
         run: |
+          exec > >(tee -a "$DIAGNOSTIC_LOG") 2>&1
           mkdir -p android/app/src/main/assets/www
           cp -f www/index.html android/app/src/main/assets/www/index.html
 
       - name: Create local.properties
         working-directory: android
-        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+        run: |
+          exec > >(tee -a "$DIAGNOSTIC_LOG") 2>&1
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
 
       - name: Build privately signed release APK
         working-directory: android
@@ -72,6 +86,7 @@ jobs:
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
+          exec > >(tee -a "$DIAGNOSTIC_LOG") 2>&1
           set -euo pipefail
           gradle wrapper --gradle-version 8.7
           chmod +x gradlew
@@ -79,6 +94,8 @@ jobs:
 
       - name: Verify private release APK signature
         run: |
+          exec > >(tee -a "$DIAGNOSTIC_LOG") 2>&1
+          set -euo pipefail
           APK="android/app/build/outputs/apk/release/app-release.apk"
           test -f "$APK"
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK"
@@ -89,3 +106,11 @@ jobs:
           name: december-15-hq-private-release
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+
+      - name: Upload automatic diagnostic log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: december-15-hq-diagnostics
+          path: ${{ runner.temp }}/december-15-hq-build.log
+          if-no-files-found: warn

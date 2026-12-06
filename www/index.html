@@ -330,6 +330,8 @@ h2{font-size:1.25rem;margin-bottom:.4rem}
     authUnlocked=true;authGate.style.display='none';authPassword.value='';authConfirm.value='';
   });
   window.lockDecemberHQ=function(){showAuth();};
+  var lockButton=document.getElementById('auth-lock');
+  if(lockButton) lockButton.addEventListener('click',function(){window.lockDecemberHQ();});
   showAuth();
 })();
 (function(){

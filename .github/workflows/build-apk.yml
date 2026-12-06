@@ -1,26 +1,34 @@
-name: Build Wonder Dream APK
+name: Wonder Dream Android APK
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    name: Build and verify Wonder Dream APK
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
-      ANDROID_HOME: ${{ github.workspace }}/android-sdk
-      ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
       DIAGNOSTIC_LOG: ${{ runner.temp }}/wonder-dream-build.log
     steps:
       - name: Initialize diagnostic log
+        shell: bash
         run: |
           mkdir -p "$(dirname "$DIAGNOSTIC_LOG")"
-          echo "Wonder Dream build diagnostics" > "$DIAGNOSTIC_LOG"
-          echo "Run: $GITHUB_RUN_ID / Attempt: $GITHUB_RUN_ATTEMPT" >> "$DIAGNOSTIC_LOG"
-          echo "Commit: $GITHUB_SHA" >> "$DIAGNOSTIC_LOG"
+          {
+            echo "Wonder Dream build diagnostics"
+            echo "Run: $GITHUB_RUN_ID / Attempt: $GITHUB_RUN_ATTEMPT"
+            echo "Commit: $GITHUB_SHA"
+            echo "Started: $(date -u)"
+          } | tee "$DIAGNOSTIC_LOG"
 
-      - name: Checkout
+      - name: Checkout source
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
@@ -29,55 +37,50 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android command-line tools
-        run: |
-          exec > >(tee -a "$DIAGNOSTIC_LOG") 2>&1
-          mkdir -p "$ANDROID_HOME/cmdline-tools"
-          cd /tmp
-          curl -fsSL -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-          unzip -q cmdtools.zip
-          mv cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> $GITHUB_PATH
-          echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
-          echo "$ANDROID_HOME/build-tools/34.0.0" >> $GITHUB_PATH
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
-      - name: Install SDK packages
-        run: |
-          exec > >(tee -a "$DIAGNOSTIC_LOG") 2>&1
-          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
-          sdkmanager --sdk_root="$ANDROID_HOME" \
-            "platform-tools" \
-            "platforms;android-34" \
-            "build-tools;34.0.0"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Copy website into Android assets
+      - name: Install Android SDK packages
+        shell: bash
         run: |
+          set -Eeuo pipefail
           exec > >(tee -a "$DIAGNOSTIC_LOG") 2>&1
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Prepare app assets
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          exec > >(tee -a "$DIAGNOSTIC_LOG") 2>&1
+          test -f www/index.html
           mkdir -p android/app/src/main/assets/www
           cp -f www/index.html android/app/src/main/assets/www/index.html
+          echo "Website asset copied."
 
-      - name: Create local.properties
+      - name: Build debug APK
         working-directory: android
+        shell: bash
         run: |
+          set -Eeuo pipefail
           exec > >(tee -a "$DIAGNOSTIC_LOG") 2>&1
-          echo "sdk.dir=$ANDROID_HOME" > local.properties
-
-      - name: Build automatically signed APK (no private secrets)
-        working-directory: android
-        run: |
-          exec > >(tee -a "$DIAGNOSTIC_LOG") 2>&1
-          set -euo pipefail
-          gradle wrapper --gradle-version 8.7
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          gradle --version
+          gradle assembleDebug --no-daemon --stacktrace
 
       - name: Verify APK
+        shell: bash
         run: |
+          set -Eeuo pipefail
           exec > >(tee -a "$DIAGNOSTIC_LOG") 2>&1
-          set -euo pipefail
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
-          test -f "$APK"
+          test -s "$APK"
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
+          sha256sum "$APK"
 
       - name: Upload Wonder Dream APK
         uses: actions/upload-artifact@v4
@@ -85,11 +88,13 @@ jobs:
           name: wonder-dream-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 30
 
-      - name: Upload automatic diagnostic log
+      - name: Upload diagnostic log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: wonder-dream-diagnostics
           path: ${{ runner.temp }}/wonder-dream-build.log
           if-no-files-found: warn
+          retention-days: 14

@@ -3,7 +3,6 @@ name: Build APK
 on:
   push:
     branches: [main]
-    tags: ['v*']
   workflow_dispatch:
 
 jobs:
@@ -12,11 +11,6 @@ jobs:
     env:
       ANDROID_HOME: ${{ github.workspace }}/android-sdk
       ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
-      SIGNING_KEYSTORE_PATH: ${{ github.workspace }}/android/app/release-key.p12
-      SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
-      SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
-      SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-      SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,7 +21,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android commandlinetools
+      - name: Install Android command-line tools
         run: |
           mkdir -p "$ANDROID_HOME/cmdline-tools"
           cd /tmp
@@ -46,17 +40,6 @@ jobs:
             "platforms;android-34" \
             "build-tools;34.0.0"
 
-      - name: Decode private release keystore
-        shell: bash
-        run: |
-          test -n "$SIGNING_KEYSTORE_BASE64" || { echo "Missing SIGNING_KEYSTORE_BASE64 repository secret"; exit 1; }
-          test -n "$SIGNING_KEYSTORE_PASSWORD" || { echo "Missing SIGNING_KEYSTORE_PASSWORD repository secret"; exit 1; }
-          test -n "$SIGNING_KEY_ALIAS" || { echo "Missing SIGNING_KEY_ALIAS repository secret"; exit 1; }
-          test -n "$SIGNING_KEY_PASSWORD" || { echo "Missing SIGNING_KEY_PASSWORD repository secret"; exit 1; }
-          printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$SIGNING_KEYSTORE_PATH"
-          chmod 600 "$SIGNING_KEYSTORE_PATH"
-          keytool -list -keystore "$SIGNING_KEYSTORE_PATH" -storepass "$SIGNING_KEYSTORE_PASSWORD" -alias "$SIGNING_KEY_ALIAS" >/dev/null
-
       - name: Copy web into Android assets
         run: |
           mkdir -p android/app/src/main/assets/www
@@ -66,36 +49,21 @@ jobs:
         working-directory: android
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
 
-      - name: Build debug and signed release APKs
+      - name: Build installable debug APK
         working-directory: android
         run: |
           gradle wrapper --gradle-version 8.7
           chmod +x gradlew
-          ./gradlew assembleDebug assembleRelease --no-daemon --stacktrace
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Verify signed release APK
+      - name: Verify APK signature
         run: |
-          RELEASE_APK="android/app/build/outputs/apk/release/app-release.apk"
-          test -f "$RELEASE_APK"
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$RELEASE_APK"
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK"
 
-      - name: Upload APKs
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: december-15-hq-apks
-          path: |
-            android/app/build/outputs/apk/debug/app-debug.apk
-            android/app/build/outputs/apk/release/app-release.apk
-
-      - name: Prepare release asset name
-        if: startsWith(github.ref, 'refs/tags/')
-        run: cp android/app/build/outputs/apk/release/app-release.apk december-15-hq.apk
-
-      - name: Release on tag
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: december-15-hq.apk
-          generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          name: december-15-hq-android
+          path: android/app/build/outputs/apk/debug/app-debug.apk

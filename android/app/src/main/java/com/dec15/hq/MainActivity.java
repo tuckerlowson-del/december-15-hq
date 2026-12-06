@@ -75,7 +75,7 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        // Real Android app: open bundled HQ immediately (works offline).
+        // Full Wonder Dream website is bundled into assets by CI.
         webView.loadUrl(LOCAL_URL);
         main.postDelayed(this::checkForApkUpdate, 3000);
     }
@@ -111,7 +111,7 @@ public class MainActivity extends AppCompatActivity {
         updatePrompted = true;
         new AlertDialog.Builder(this)
                 .setTitle("Update available")
-                .setMessage("December 15 HQ v" + versionName + " is ready.\n\nDownload and install the new APK?")
+                .setMessage("Wonder Dream v" + versionName + " is ready.\n\nDownload and install the new APK?")
                 .setPositiveButton("Download", (d, w) -> {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl)));

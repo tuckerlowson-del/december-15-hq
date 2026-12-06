@@ -1,4 +1,4 @@
-name: Build December 15 HQ APK
+name: Build Wonder Dream APK
 
 on:
   push:
@@ -35,11 +35,14 @@ jobs:
         run: |
           sdkmanager "platforms;android-34" "build-tools;34.0.0" || true
 
-      - name: Bundle website into APK assets
+      - name: Bundle full website into APK assets
         run: |
           test -f www/index.html
           mkdir -p android/app/src/main/assets/www
-          cp -f www/index.html android/app/src/main/assets/www/index.html
+          # Copy entire www tree (HTML + logo + assets) so every feature works offline
+          cp -a www/. android/app/src/main/assets/www/
+          test -f android/app/src/main/assets/www/index.html
+          ls -la android/app/src/main/assets/www/
 
       - name: Build debug APK
         working-directory: android
@@ -50,12 +53,12 @@ jobs:
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           ls -lh "$APK"
-          cp "$APK" december-15-hq.apk
+          cp "$APK" wonder-dream.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: december-15-hq-apk
-          path: december-15-hq.apk
+          name: wonder-dream-apk
+          path: wonder-dream.apk
           if-no-files-found: error
           retention-days: 30
